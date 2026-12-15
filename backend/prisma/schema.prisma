@@ -1,0 +1,74 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id          String       @id @default(uuid())
+  name        String
+  email       String       @unique
+  password    String
+  createdAt   DateTime     @default(now())
+  simulacoes  Simulacao[]
+
+  @@map("users")
+}
+
+
+model Profissao {
+  id                          Int         @id @default(autoincrement())
+  codigo                      String      @unique
+  nome                        String
+  usaFatorR                   Boolean     @default(false)
+  // Alíquota do Simples: Anexo da profissão (ou Anexo III quando há Fator R >= mínimo)
+  aliquotaSimples             Float
+  // Só para quem usa Fator R: alíquota quando o Fator R fica abaixo do mínimo (Anexo V)
+  aliquotaSimplesAbaixoFatorR Float?
+  simulacoes                  Simulacao[]
+
+  @@map("profissoes")
+}
+
+
+model ParametroTributario {
+  id             Int     @id @default(autoincrement())
+  ano            Int
+  grupo          String
+  chave          String
+  descricao      String
+  ordem          Int     @default(0)
+  limiteSuperior Float?
+  aliquota       Float?
+  parcelaDeduzir Float?
+  valor          Float?
+
+  @@unique([ano, chave])
+  @@index([ano, grupo])
+  @@map("parametros_tributarios")
+}
+
+model Simulacao {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profissaoId    Int
+  profissao      Profissao @relation(fields: [profissaoId], references: [id])
+  ano            Int
+  rendaMensal    Float
+  custosMensais  Float     @default(0)
+  proLabore      Float?
+  impostoPF      Float
+  impostoPJ      Float
+  melhorOpcao    String
+  economiaMensal Float
+  // detalhes do comparativo PF x PJ e memória de cálculo
+  resultado      Json
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("simulacoes")
+}
